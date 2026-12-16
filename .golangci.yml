@@ -1,0 +1,8 @@
+# The same set the shared quality workflow uses when a repository brings no
+# configuration: golangci-lint's standard linters plus gosec. CI fails only on
+# issues a change introduces; the existing ones are paid down over time.
+version: "2"
+linters:
+  default: standard
+  enable:
+    - gosec

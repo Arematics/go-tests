@@ -1,6 +1,8 @@
 module github.com/Arematics/go-tests
 
-go 1.23
+go 1.27.0
+
+toolchain go1.27.5
 
 require github.com/cucumber/godog v0.15.0
 
