@@ -54,3 +54,11 @@ jobs:
 
       - name: Run tests
         run: go test -v ./...
+
+  # The shared checks that replaced SonarCloud (2026-12-16). This module is
+  # public and needs no GitHub App to resolve its dependencies.
+  quality:
+    uses: Arematics/workflows/.github/workflows/quality-go.yml@a7b8110d35372f6195a2040b2699180f42bc4d7f # feat/replace-sonar
+
+  secret-scan:
+    uses: Arematics/workflows/.github/workflows/quality-secrets.yml@a7b8110d35372f6195a2040b2699180f42bc4d7f # feat/replace-sonar
