@@ -74,7 +74,7 @@ The `InitializeTests` function simplifies Godog-based projects with:
 
 ## Gherkin report
 
-Set `GODOG_REPORT_DIR` and every suite run through `InitializeTests` also
+Set `GODOG_REPORT_DIR` to an existing directory and every suite run through `InitializeTests` also
 writes its results as Cucumber JSON, `<package>__<suite>.json` (the package
 path relative to the module root, `/` written as `~`). The pretty console
 output stays as it is.
@@ -87,6 +87,7 @@ summary (totals, failures with their failing step, collapsible packages and
 features; it stays below GitHub's 1 MiB limit).
 
 ```bash
+mkdir -p .gherkin
 GODOG_REPORT_DIR=$PWD/.gherkin go test ./...
 go run github.com/Arematics/go-tests/cmd/gherkin-report \
   -in .gherkin -html gherkin-report.html -summary "$GITHUB_STEP_SUMMARY"

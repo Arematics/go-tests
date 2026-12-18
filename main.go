@@ -4,7 +4,6 @@ import (
 	"github.com/cucumber/godog"
 	"github.com/cucumber/godog/colors"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -15,11 +14,8 @@ var Test *testing.T
 func InitializeTests(t *testing.T, initializer func(ctx *godog.ScenarioContext), featurePath string, suiteName string) {
 	Test = t
 	format := "pretty"
+	// The directory must exist; the caller that sets the variable creates it.
 	if dir := os.Getenv(ReportDirEnv); dir != "" {
-		dir = filepath.Clean(dir)
-		if err := os.MkdirAll(dir, 0o750); err != nil {
-			t.Fatalf("report directory %s: %v", dir, err)
-		}
 		cwd, _ := os.Getwd()
 		format = reportFormat(dir, modulePackage(cwd), suiteName)
 	}

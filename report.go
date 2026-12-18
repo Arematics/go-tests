@@ -8,7 +8,7 @@ import (
 
 // ReportDirEnv names the environment variable that turns on the Cucumber JSON
 // report: every suite then also writes <dir>/<package>__<suite>.json, which
-// cmd/gherkin-report renders as one HTML page.
+// cmd/gherkin-report renders as one HTML page. The directory must exist.
 const ReportDirEnv = "GODOG_REPORT_DIR"
 
 // reportFormat is the godog Format for a suite: always the pretty console
