@@ -32,11 +32,11 @@ func TestReportFileNameOfRootPackage(t *testing.T) {
 
 func TestModulePackageWalksUpToGoMod(t *testing.T) {
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module x\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module x\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(root, "api", "ui")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if got := modulePackage(dir); got != "api/ui" {
@@ -49,7 +49,7 @@ func TestModulePackageWalksUpToGoMod(t *testing.T) {
 
 func TestModulePackageWithoutGoModIsTheDirName(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "lonely")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}
 	if got := modulePackage(dir); got != "lonely" {
@@ -66,7 +66,7 @@ func TestInitializeTestsWritesCucumberReport(t *testing.T) {
 		ctx.Step(`^a step that passes$`, func() error { return nil })
 	}, "testdata/report.feature", "ReportSample")
 
-	data, err := os.ReadFile(filepath.Join(dir, "__ReportSample.json"))
+	data, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "__ReportSample.json")))
 	if err != nil {
 		t.Fatal(err)
 	}

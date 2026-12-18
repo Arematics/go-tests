@@ -15,7 +15,7 @@ func InitializeTests(t *testing.T, initializer func(ctx *godog.ScenarioContext),
 	Test = t
 	format := "pretty"
 	if dir := os.Getenv(ReportDirEnv); dir != "" {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
 			t.Fatalf("report directory %s: %v", dir, err)
 		}
 		cwd, _ := os.Getwd()

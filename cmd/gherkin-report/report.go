@@ -146,7 +146,7 @@ func Load(dir string) (*Report, error) {
 	byPath := map[string]*Package{}
 	for _, file := range files {
 		pkgPath, suite := splitFileName(filepath.Base(file))
-		data, err := os.ReadFile(file)
+		data, err := os.ReadFile(filepath.Clean(file))
 		if err != nil {
 			return nil, err
 		}
