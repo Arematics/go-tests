@@ -1,0 +1,10 @@
+[{"uri":"features/media.feature","id":"media","keyword":"Feature","name":"Media upload","description":"  Uploads are checked.","line":1,
+  "elements":[
+    {"id":"media;ok","keyword":"Scenario","name":"A valid image is stored","line":3,"type":"scenario",
+     "steps":[{"keyword":"Given ","name":"an image","line":4,"result":{"status":"passed","duration":1000000}},
+              {"keyword":"Then ","name":"it is stored","line":5,"result":{"status":"passed","duration":2000000},
+               "rows":[{"cells":["name","size"]},{"cells":["a.png","12"]}]}]},
+    {"id":"media;bad","keyword":"Scenario","name":"A broken image </script><b>is refused</b>","line":7,"type":"scenario","tags":[{"name":"@slow"}],
+     "steps":[{"keyword":"Given ","name":"a broken image","line":8,"result":{"status":"passed","duration":1000000}},
+              {"keyword":"Then ","name":"the upload fails","line":9,"result":{"status":"failed","duration":3000000,"error_message":"expected 400, got 201"}},
+              {"keyword":"And ","name":"nothing is stored","line":10,"result":{"status":"skipped"}}]}]}]

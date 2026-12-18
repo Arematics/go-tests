@@ -13,8 +13,14 @@ var Test *testing.T
 // It reduces redundant initialization logic across packages.
 func InitializeTests(t *testing.T, initializer func(ctx *godog.ScenarioContext), featurePath string, suiteName string) {
 	Test = t
+	format := "pretty"
+	// The directory must exist; the caller that sets the variable creates it.
+	if dir := os.Getenv(ReportDirEnv); dir != "" {
+		cwd, _ := os.Getwd()
+		format = reportFormat(dir, modulePackage(cwd), suiteName)
+	}
 	options := &godog.Options{
-		Format: "pretty",                  // Fancy output for test results
+		Format: format,                    // pretty, plus Cucumber JSON with GODOG_REPORT_DIR
 		Output: colors.Colored(os.Stdout), // Enable colored output
 		Paths:  []string{featurePath},     // Path to the feature files
 	}

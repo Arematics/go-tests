@@ -1,0 +1,3 @@
+[{"uri":"root.feature","id":"root","keyword":"Feature","name":"Root feature","line":1,
+  "elements":[{"id":"root;gap","keyword":"Scenario","name":"A gap","line":2,"type":"scenario",
+     "steps":[{"keyword":"Given ","name":"a step nobody wrote","line":3,"result":{"status":"undefined"}}]}]}]
