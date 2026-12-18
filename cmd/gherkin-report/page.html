@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+:root {
+  --bg: #fbfbfa; --panel: #ffffff; --ink: #1d1f23; --muted: #6a6f78; --line: #e4e5e8;
+  --accent: #2f5fd0; --pass: #1f8a4c; --fail: #c4352b; --undef: #a86b00; --skip: #8a8f98;
+  --pass-bg: #e8f5ee; --fail-bg: #fbeceb; --undef-bg: #fbf2e1; --skip-bg: #f0f1f3;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1c1f23; --ink: #e7e8ea; --muted: #9aa0a9; --line: #2c3036;
+    --accent: #7ea2ff; --pass: #5cc98b; --fail: #ff7b70; --undef: #f0b44c; --skip: #9aa0a9;
+    --pass-bg: #18301f; --fail-bg: #3a1d1b; --undef-bg: #3a2c14; --skip-bg: #24272c;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); display: grid; grid-template-rows: auto 1fr; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+.totals { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--skip-bg); color: var(--muted); border: 1px solid transparent; cursor: pointer; user-select: none; }
+.chip.passed { background: var(--pass-bg); color: var(--pass); }
+.chip.failed { background: var(--fail-bg); color: var(--fail); }
+.chip.undefined, .chip.pending { background: var(--undef-bg); color: var(--undef); }
+.chip.active { border-color: currentColor; }
+.search { margin-left: auto; }
+.search input { width: 280px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
+.layout { display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+nav { overflow: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 0 24px; }
+nav .pkg > button { all: unset; display: flex; gap: 6px; align-items: center; width: 100%; box-sizing: border-box; padding: 6px 14px; font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: pointer; }
+nav .pkg > button:hover { color: var(--ink); }
+nav .pkg.closed ul { display: none; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li a { display: flex; gap: 8px; align-items: baseline; padding: 4px 14px 4px 28px; color: var(--ink); text-decoration: none; }
+nav li a:hover { background: var(--bg); }
+nav li a.current { background: var(--bg); box-shadow: inset 3px 0 0 var(--accent); }
+nav li a .n { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--skip); transform: translateY(-1px); }
+.dot.passed { background: var(--pass); } .dot.failed, .dot.ambiguous { background: var(--fail); } .dot.undefined, .dot.pending { background: var(--undef); }
+main { overflow: auto; padding: 20px 28px 60px; }
+main h2 { font-size: 20px; margin: 0 0 4px; }
+main h3 { font-size: 15px; margin: 24px 0 8px; }
+.meta { color: var(--muted); font-size: 12px; font-family: var(--mono); }
+.desc { white-space: pre-wrap; color: var(--muted); margin: 10px 0 16px; max-width: 80ch; }
+.tag { font-family: var(--mono); font-size: 11px; color: var(--accent); margin-right: 6px; }
+details.scenario { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+details.scenario > summary { display: flex; gap: 8px; align-items: baseline; padding: 9px 12px; cursor: pointer; list-style: none; }
+details.scenario > summary::-webkit-details-marker { display: none; }
+details.scenario > summary .kw { color: var(--muted); font-size: 12px; }
+details.scenario > summary .time { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+details.scenario[open] > summary { border-bottom: 1px solid var(--line); }
+ol.steps { list-style: none; margin: 0; padding: 6px 12px 10px; }
+ol.steps li { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px; padding: 3px 0; }
+ol.steps .kw { font-weight: 600; margin-right: 4px; }
+ol.steps .time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+ol.steps li.skipped .text { color: var(--muted); }
+pre { grid-column: 2 / 4; margin: 4px 0; padding: 8px 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.err { background: var(--fail-bg); border-color: transparent; color: var(--fail); }
+table.rows { grid-column: 2 / 4; border-collapse: collapse; margin: 4px 0; font: 12px var(--mono); }
+table.rows td { border: 1px solid var(--line); padding: 2px 8px; }
+table.overview { border-collapse: collapse; width: 100%; max-width: 960px; }
+table.overview th, table.overview td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+table.overview th { color: var(--muted); font-weight: 500; font-size: 12px; }
+table.overview td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.overview a, ul.fails a { color: var(--accent); text-decoration: none; }
+ul.fails { padding-left: 18px; }
+ul.fails li { margin: 4px 0; }
+.empty { color: var(--muted); padding: 24px 0; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } nav { max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } .search input { width: 100%; } .search { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>{{.Title}}</h1>
+  <div class="totals" id="totals"></div>
+  <div class="search"><input id="q" type="search" placeholder="Feature, Szenario oder Schritt suchen" autocomplete="off"></div>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="Features"></nav>
+  <main id="main"></main>
+</div>
+<script id="data" type="application/json">{{.Report}}</script>
+<script>
+(function () {
+  "use strict";
+  var report = JSON.parse(document.getElementById("data").textContent);
+  var labels = { passed: "bestanden", failed: "fehlgeschlagen", undefined: "undefiniert", pending: "offen", skipped: "übersprungen" };
+  var state = { query: "", status: "" };
+  var features = [];
+  report.packages.forEach(function (p) {
+    p.features.forEach(function (f) { f.pkg = p.path; f.index = features.length; features.push(f); });
+  });
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k]; else if (k === "class") n.className = attrs[k]; else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function secs(ns) { var s = ns / 1e9; return s < 1 ? (ns / 1e6).toFixed(0) + " ms" : s < 60 ? s.toFixed(1) + " s" : Math.floor(s / 60) + " min " + Math.round(s % 60) + " s"; }
+  function bad(s) { return s === "failed" || s === "ambiguous"; }
+
+  function scenarioMatches(f, s) {
+    if (state.status && s.status !== state.status && !(state.status === "failed" && bad(s.status))) return false;
+    if (!state.query) return true;
+    var q = state.query;
+    if ((f.name + " " + f.pkg + " " + f.suite + " " + (f.tags || []).join(" ")).toLowerCase().indexOf(q) >= 0) return true;
+    if ((s.name + " " + (s.tags || []).join(" ")).toLowerCase().indexOf(q) >= 0) return true;
+    return s.steps.some(function (st) { return st.text.toLowerCase().indexOf(q) >= 0; });
+  }
+  function visibleScenarios(f) { return f.scenarios.filter(function (s) { return scenarioMatches(f, s); }); }
+
+  function renderTotals() {
+    var box = document.getElementById("totals");
+    box.textContent = "";
+    var t = report.totals;
+    [["", t.scenarios + " Szenarien"], ["passed", t.passed + " bestanden"], ["failed", t.failed + " fehlgeschlagen"],
+     ["undefined", t.undefined + " undefiniert"], ["pending", t.pending + " offen"], ["skipped", t.skipped + " übersprungen"]]
+      .forEach(function (c) {
+        if (c[0] && !t[c[0]]) return;
+        var chip = el("span", { class: "chip " + c[0] + (state.status === c[0] ? " active" : ""), text: c[1], title: c[0] ? "Nur " + labels[c[0]] + " zeigen" : "Alle zeigen" });
+        chip.onclick = function () { state.status = state.status === c[0] ? "" : c[0]; update(); };
+        box.appendChild(chip);
+      });
+    box.appendChild(el("span", { class: "chip", text: secs(t.durationNs) }));
+  }
+
+  function renderNav(current) {
+    var nav = document.getElementById("nav");
+    var closed = {};
+    nav.querySelectorAll(".pkg.closed").forEach(function (n) { closed[n.dataset.pkg] = true; });
+    nav.textContent = "";
+    var overview = el("ul", null, [el("li", null, [el("a", { href: "#", class: current === null ? "current" : "", text: "Übersicht" })])]);
+    nav.appendChild(overview);
+    report.packages.forEach(function (p) {
+      var items = p.features.filter(function (f) { return visibleScenarios(f).length > 0; });
+      if (!items.length) return;
+      var ul = el("ul");
+      items.forEach(function (f) {
+        var a = el("a", { href: "#f" + f.index, class: current === f.index ? "current" : "" }, [
+          el("span", { class: "dot " + f.status }), el("span", { text: f.name }), el("span", { class: "n", text: String(visibleScenarios(f).length) })
+        ]);
+        ul.appendChild(el("li", null, [a]));
+      });
+      var btn = el("button", { type: "button" }, [el("span", { class: "dot " + statusOf(p.counts) }), el("span", { text: p.path })]);
+      var box = el("div", { class: "pkg" + (closed[p.path] && !state.query ? " closed" : ""), "data-pkg": p.path }, [btn, ul]);
+      btn.onclick = function () { box.classList.toggle("closed"); };
+      nav.appendChild(box);
+    });
+  }
+  function statusOf(c) { return c.failed ? "failed" : c.undefined ? "undefined" : c.pending ? "pending" : c.passed ? "passed" : "skipped"; }
+
+  function renderOverview() {
+    var main = document.getElementById("main");
+    main.textContent = "";
+    main.appendChild(el("h2", { text: "Übersicht" }));
+    main.appendChild(el("div", { class: "meta", text: report.packages.length + " Pakete, " + features.length + " Features, " + report.totals.scenarios + " Szenarien" }));
+    var fails = [];
+    // With a search or a status filter the overview lists every hit;
+    // without one, the scenarios that did not pass.
+    var filtering = state.query || state.status;
+    features.forEach(function (f) { f.scenarios.forEach(function (s, i) {
+      if ((filtering || (s.status !== "passed" && s.status !== "skipped")) && scenarioMatches(f, s)) fails.push([f, s, i]);
+    }); });
+    if (filtering && !fails.length) main.appendChild(el("div", { class: "empty", text: "Kein Szenario passt zum Filter." }));
+    if (fails.length) {
+      main.appendChild(el("h3", { text: (filtering ? "Treffer" : "Nicht bestanden") + " (" + fails.length + ")" }));
+      var ul = el("ul", { class: "fails" });
+      fails.forEach(function (x) {
+        ul.appendChild(el("li", null, [el("span", { class: "dot " + x[1].status, style: "display:inline-block;margin-right:6px" }),
+          el("a", { href: "#f" + x[0].index + "-" + x[2], text: x[0].name + " · " + x[1].name }), el("span", { class: "meta", text: "  " + x[0].pkg })]));
+      });
+      main.appendChild(ul);
+    }
+    main.appendChild(el("h3", { text: "Pakete" }));
+    var table = el("table", { class: "overview" });
+    table.appendChild(el("tr", null, ["Paket", "Features", "Szenarien", "bestanden", "nicht bestanden", "Dauer"].map(function (h) { return el("th", { text: h }); })));
+    report.packages.forEach(function (p) {
+      var first = p.features[0];
+      var link = el("a", { href: first ? "#f" + first.index : "#", text: p.path });
+      table.appendChild(el("tr", null, [
+        el("td", null, [el("span", { class: "dot " + statusOf(p.counts), style: "display:inline-block;margin-right:8px" }), link]),
+        el("td", { class: "num", text: String(p.features.length) }), el("td", { class: "num", text: String(p.counts.scenarios) }),
+        el("td", { class: "num", text: String(p.counts.passed) }), el("td", { class: "num", text: String(p.counts.scenarios - p.counts.passed) }),
+        el("td", { class: "num", text: secs(p.counts.durationNs) })
+      ]));
+    });
+    main.appendChild(table);
+  }
+
+  function renderFeature(f, open) {
+    var main = document.getElementById("main");
+    main.textContent = "";
+    main.appendChild(el("h2", { text: f.name }));
+    main.appendChild(el("div", { class: "meta", text: f.pkg + " · " + f.uri + " · " + f.suite + " · " + secs(f.durationNs) }));
+    if (f.tags && f.tags.length) main.appendChild(el("div", null, f.tags.map(function (t) { return el("span", { class: "tag", text: t }); })));
+    if (f.description) main.appendChild(el("div", { class: "desc", text: f.description }));
+    var shown = 0;
+    f.scenarios.forEach(function (s, i) {
+      if (!scenarioMatches(f, s)) return;
+      shown++;
+      var d = el("details", { class: "scenario", id: "f" + f.index + "-" + i });
+      if (bad(s.status) || s.status === "undefined" || s.status === "pending" || open === i) d.open = true;
+      d.appendChild(el("summary", null, [
+        el("span", { class: "dot " + s.status }), el("span", { class: "kw", text: s.keyword }), el("span", { text: s.name }),
+        (s.tags || []).length ? el("span", null, s.tags.map(function (t) { return el("span", { class: "tag", text: t }); })) : null,
+        el("span", { class: "time", text: "Zeile " + s.line + " · " + secs(s.durationNs) })
+      ]));
+      var ol = el("ol", { class: "steps" });
+      s.steps.forEach(function (st) {
+        var li = el("li", { class: st.status }, [
+          el("span", { class: "dot " + st.status, title: labels[st.status] || st.status }),
+          el("span", null, [el("span", { class: "kw", text: st.keyword }), el("span", { class: "text", text: st.text })]),
+          el("span", { class: "time", text: st.status === "skipped" ? "" : secs(st.durationNs) })
+        ]);
+        if (st.docString) li.appendChild(el("pre", { text: st.docString }));
+        if (st.rows && st.rows.length) li.appendChild(el("table", { class: "rows" }, st.rows.map(function (r) {
+          return el("tr", null, r.map(function (c) { return el("td", { text: c }); }));
+        })));
+        if (st.error) li.appendChild(el("pre", { class: "err", text: st.error }));
+        ol.appendChild(li);
+      });
+      d.appendChild(ol);
+      main.appendChild(d);
+    });
+    if (!shown) main.appendChild(el("div", { class: "empty", text: "Kein Szenario passt zum Filter." }));
+    if (open !== null) { var target = document.getElementById("f" + f.index + "-" + open); if (target) target.scrollIntoView(); }
+    else main.scrollTop = 0;
+  }
+
+  function update() {
+    var m = /^#f(\d+)(?:-(\d+))?$/.exec(location.hash);
+    var f = m ? features[+m[1]] : null;
+    renderTotals();
+    renderNav(f ? f.index : null);
+    // A feature without a hit for the current filter gives way to the hit list.
+    if (f && visibleScenarios(f).length) renderFeature(f, m[2] !== undefined ? +m[2] : null); else renderOverview();
+  }
+
+  var timer;
+  document.getElementById("q").addEventListener("input", function (e) {
+    clearTimeout(timer);
+    timer = setTimeout(function () { state.query = e.target.value.trim().toLowerCase(); update(); }, 120);
+  });
+  window.addEventListener("hashchange", update);
+  update();
+})();
+</script>
+</body>
+</html>

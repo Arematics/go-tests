@@ -1,0 +1,4 @@
+[{"uri":"features/outline.feature","id":"outline","keyword":"Feature","name":"Outline feature","line":1,
+  "elements":[
+    {"id":"o;1","keyword":"Scenario Outline","name":"Sizes are checked","line":7,"type":"scenario","steps":[{"keyword":"Given ","name":"size 1","line":3,"result":{"status":"passed","duration":1}}]},
+    {"id":"o;2","keyword":"Scenario Outline","name":"Sizes are checked","line":8,"type":"scenario","steps":[{"keyword":"Given ","name":"size 2","line":3,"result":{"status":"passed","duration":1}}]}]}]
