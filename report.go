@@ -26,8 +26,13 @@ func reportFileName(pkg, suite string) string {
 	if pkg == "." {
 		pkg = ""
 	}
-	return strings.ReplaceAll(pkg, "/", "~") + "__" + suite + ".json"
+	return strings.ReplaceAll(pkg, "/", "~") + "__" + fileSafe.Replace(suite) + ".json"
 }
+
+// fileSafe keeps a suite name usable in godog's Format: it splits formatters
+// at "," and a formatter from its file at ":". Path and quoting characters go
+// too. A suite name with a comma made the suite fail before any scenario ran.
+var fileSafe = strings.NewReplacer(",", "_", ":", "_", "/", "_", `\`, "_", `"`, "_", "*", "_", "?", "_", "<", "_", ">", "_", "|", "_")
 
 // modulePackage is dir relative to the nearest directory above it holding a
 // go.mod, "." for that directory itself, or dir's base name without one.

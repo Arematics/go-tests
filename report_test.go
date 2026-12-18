@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/cucumber/godog"
@@ -86,5 +87,30 @@ func TestInitializeTestsWritesCucumberReport(t *testing.T) {
 	if len(features) != 1 || features[0].Name != "Report sample" ||
 		features[0].Elements[0].Steps[0].Result.Status != "passed" {
 		t.Fatalf("unexpected report: %s", data)
+	}
+}
+
+// godog splits Format at "," and a formatter from its file at the first ":",
+// so suite names carrying them must not reach the file name unchanged. A
+// suite name with a comma made the whole suite fail ("unregistered
+// formatter name") before any scenario ran.
+func TestReportFileNameReplacesFormatSeparators(t *testing.T) {
+	got := reportFileName("api/ui", `Uploads, graph HTTP: and "PostgreSQL"/x`)
+	if strings.ContainsAny(got, `,:"/\`) {
+		t.Fatalf("separator left in %q", got)
+	}
+	if want := "api~ui__Uploads_ graph HTTP_ and _PostgreSQL__x.json"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func TestSuiteWithCommaRunsAndReports(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(ReportDirEnv, dir)
+	InitializeTests(t, func(ctx *godog.ScenarioContext) {
+		ctx.Step(`^a step that passes$`, func() error { return nil })
+	}, "testdata/report.feature", "Report, with a comma")
+	if _, err := os.Stat(filepath.Join(dir, "__Report_ with a comma.json")); err != nil {
+		t.Fatal(err)
 	}
 }
